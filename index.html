@@ -21,6 +21,11 @@
         html.landing-active, html.landing-active body { background: #000; }
         body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
         .nl-grade-input { touch-action: manipulation; caret-color: #4f46e5; }
+        /* Area tulis stylus */
+        .nl-ink-wrap { background-color: #fffef7;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #e2e8f0 23px, #e2e8f0 24px);
+            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        .nl-ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
         .nl-grade-input:focus { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,.18); }
         .menu-tile { -webkit-user-select: none; user-select: none; width: calc((100% - 3 * 0.5rem) / 4); }
         @media (min-width: 640px) { .menu-tile { width: calc((100% - 3 * 0.875rem) / 4); } }
@@ -1188,6 +1193,7 @@
 
             <div class="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                 <span id="nl-counter-info" class="bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg text-xs font-bold">0 Siswa</span>
+                <button type="button" id="nl-ink-touch-btn" onclick="nl_toggleInkTouch()" title="Aktifkan jika stylus Anda terbaca sebagai sentuhan jari" class="text-xs font-semibold flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"></button>
                 <button onclick="nl_fetchFromGoogleSheet()" title="Tarik data terbaru dari Sheet" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Sheet
                 </button>
@@ -1520,6 +1526,7 @@
             nl_renderPills(filtered);
             nl_renderList(filtered, classVal);
             lucide.createIcons();
+            nl_initInkCanvases();
         }
 
         function nl_renderPills(filteredList) {
@@ -1631,7 +1638,7 @@
 
                 return `
                     <div class="p-3 sm:px-4 sm:py-3.5 hover:bg-slate-50/80 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                        <div class="flex items-center gap-2.5 flex-1 min-w-0 lg:flex-none lg:w-56 xl:w-64">
                             <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center shrink-0">
                                 ${idx + 1}
                             </span>
@@ -1650,7 +1657,7 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-3 overflow-x-auto custom-scrollbar pb-2 lg:pb-0 shrink-0 max-w-full">
+                        <div class="flex items-center gap-3 overflow-x-auto custom-scrollbar pb-2 lg:pb-0 shrink-0 lg:shrink lg:min-w-0 max-w-full">
                             ${inputsHtml}
                             <div class="flex flex-col items-center gap-1 shrink-0 pl-1 border-l border-slate-200">
                                 <span class="text-[10px] font-bold text-indigo-600 uppercase">RATA</span>
@@ -1659,9 +1666,153 @@
                                 </span>
                             </div>
                         </div>
+
+                        <div class="nl-ink-wrap relative w-full lg:flex-1 lg:min-w-[240px] h-28 sm:h-32 rounded-2xl border-2 border-dashed border-slate-300 overflow-hidden" data-ink-key="${nl_escapeHtml(nl_inkKey(s))}">
+                            <canvas class="nl-ink-canvas"></canvas>
+                            <span class="nl-ink-hint absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-semibold text-slate-300 pointer-events-none">Tulis catatan dengan pen di sini</span>
+                            <button type="button" class="nl-ink-clear absolute top-1 right-1 z-10 p-1.5 rounded-lg bg-white/90 border border-slate-200 text-slate-400 hover:text-red-600" style="touch-action:manipulation" title="Hapus tulisan">
+                                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
+        }
+
+
+        // ===== AREA TULIS STYLUS (tersimpan lokal di perangkat) =====
+        const NL_INK_STORE_KEY = 'input_nilai_ink';
+        let nl_inkAllowTouch = localStorage.getItem('input_nilai_ink_touch') === '1';
+
+        function nl_inkKey(s) {
+            return [s.kelas || '', s.nis || '', s.nama || ''].join('|').toLowerCase();
+        }
+        function nl_loadInkStore() {
+            try { return JSON.parse(localStorage.getItem(NL_INK_STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
+        }
+        function nl_saveInk(key, dataUrl) {
+            const store = nl_loadInkStore();
+            if (dataUrl) store[key] = dataUrl; else delete store[key];
+            try {
+                localStorage.setItem(NL_INK_STORE_KEY, JSON.stringify(store));
+            } catch (e) {
+                nl_showToast('Penyimpanan penuh', 'Tulisan tidak dapat disimpan. Hapus beberapa coretan lama.', 'error');
+            }
+        }
+        function nl_updateInkTouchBtn() {
+            const btn = document.getElementById('nl-ink-touch-btn');
+            if (!btn) return;
+            btn.innerHTML = nl_inkAllowTouch ? '✍ Jari ikut menulis: ON' : '✍ Jari ikut menulis: OFF';
+            btn.classList.toggle('bg-indigo-50', nl_inkAllowTouch);
+            btn.classList.toggle('text-indigo-700', nl_inkAllowTouch);
+            btn.classList.toggle('border-indigo-300', nl_inkAllowTouch);
+        }
+        function nl_toggleInkTouch() {
+            nl_inkAllowTouch = !nl_inkAllowTouch;
+            localStorage.setItem('input_nilai_ink_touch', nl_inkAllowTouch ? '1' : '0');
+            nl_updateInkTouchBtn();
+        }
+
+        function nl_initInkCanvases() {
+            nl_updateInkTouchBtn();
+            const store = nl_loadInkStore();
+            const dpr = window.devicePixelRatio || 1;
+
+            document.querySelectorAll('#nl-student-vertical-list .nl-ink-wrap').forEach(wrap => {
+                const canvas = wrap.querySelector('canvas');
+                const hint = wrap.querySelector('.nl-ink-hint');
+                const clearBtn = wrap.querySelector('.nl-ink-clear');
+                const key = wrap.dataset.inkKey;
+                const w = wrap.clientWidth, h = wrap.clientHeight;
+                if (!w || !h) return;
+
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (store[key]) {
+                    hint.style.display = 'none';
+                    const img = new Image();
+                    img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+                    img.src = store[key];
+                }
+
+                clearBtn.addEventListener('click', () => {
+                    ctx.clearRect(0, 0, w, h);
+                    nl_saveInk(key, null);
+                    hint.style.display = '';
+                });
+
+                canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+                let drawing = false, last = null, scrollY = null, activeId = null;
+
+                const pos = e => {
+                    const r = canvas.getBoundingClientRect();
+                    return { x: e.clientX - r.left, y: e.clientY - r.top };
+                };
+                const widthFor = e => e.pointerType === 'pen' && e.pressure > 0 ? 1.4 + e.pressure * 3.2 : 2.4;
+                const segment = (e, from, to) => {
+                    const erase = (e.buttons & 32) === 32; // ujung penghapus pen
+                    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.lineWidth = erase ? 18 : widthFor(e);
+                    ctx.beginPath();
+                    ctx.moveTo(from.x, from.y);
+                    ctx.lineTo(to.x, to.y);
+                    ctx.stroke();
+                };
+
+                canvas.addEventListener('pointerdown', e => {
+                    if (activeId !== null) return;
+                    activeId = e.pointerId;
+                    canvas.setPointerCapture(e.pointerId);
+                    // Jari = scroll halaman (kecuali mode "jari ikut menulis" aktif)
+                    if (e.pointerType === 'touch' && !nl_inkAllowTouch) {
+                        scrollY = e.clientY;
+                        return;
+                    }
+                    e.preventDefault();
+                    drawing = true;
+                    last = pos(e);
+                    segment(e, last, { x: last.x + 0.01, y: last.y + 0.01 });
+                    hint.style.display = 'none';
+                });
+
+                canvas.addEventListener('pointermove', e => {
+                    if (e.pointerId !== activeId) return;
+                    if (scrollY !== null) {
+                        window.scrollBy(0, scrollY - e.clientY);
+                        scrollY = e.clientY;
+                        return;
+                    }
+                    if (!drawing) return;
+                    e.preventDefault();
+                    const events = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+                    events.forEach(ev => {
+                        const p = pos(ev);
+                        segment(ev, last, p);
+                        last = p;
+                    });
+                });
+
+                const finish = e => {
+                    if (e.pointerId !== activeId) return;
+                    activeId = null;
+                    scrollY = null;
+                    if (drawing) {
+                        drawing = false;
+                        last = null;
+                        ctx.globalCompositeOperation = 'source-over';
+                        nl_saveInk(key, canvas.toDataURL('image/png'));
+                    }
+                };
+                canvas.addEventListener('pointerup', finish);
+                canvas.addEventListener('pointercancel', finish);
+            });
         }
 
         // Bersihkan input (tulisan tangan/stylus): hanya angka & satu titik desimal
