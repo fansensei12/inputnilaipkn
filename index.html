@@ -24,7 +24,14 @@
         .nl-ink-wrap { background-color: #fffef7;
             background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #e2e8f0 23px, #e2e8f0 24px);
             -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-        .nl-ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
+        .nl-ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
+        .nl-ink-wrap { position: relative; cursor: pointer; touch-action: manipulation; }
+        #nl-student-vertical-list.nl-notes-hidden .nl-ink-wrap { display: none; }
+        .nl-grade-input[readonly] { caret-color: transparent; }
+        #nl-note-wrap { position: relative; background-color: #fffef7;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 47px, #e2e8f0 47px, #e2e8f0 48px);
+            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        #nl-note-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
         #nl-pad-wrap { background-color: #fffef7;
             background-image: linear-gradient(to bottom, transparent 0, transparent calc(68% - 1px), #cbd5e1 calc(68% - 1px), #cbd5e1 68%, transparent 68%);
             -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -106,7 +113,14 @@
         function closeLmsChooser() {
             document.getElementById('lms-chooser-modal').classList.add('hidden');
         }
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLmsChooser(); });
+        function openDocChooser() {
+            document.getElementById('doc-chooser-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeDocChooser() {
+            document.getElementById('doc-chooser-modal').classList.add('hidden');
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeLmsChooser(); closeDocChooser(); } });
 
         function openSharedConfigModal() {
             document.getElementById('shared-script-url-input').value = getSharedScriptUrl();
@@ -244,26 +258,16 @@
                         <p class="hidden sm:block text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">Konversi & olah nilai siswa</p>
                     </div>
                 </a>
-                <a href="https://fansensei12.github.io/irfan2pdf" target="_blank" rel="noopener noreferrer" class="menu-tile group relative aspect-square flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 p-1.5 sm:p-3 bg-white hover:bg-slate-50 active:scale-[0.96] rounded-2xl border border-slate-200 hover:border-slate-300 shadow-md transition-all text-center">
-                    <i data-lucide="external-link" class="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 text-slate-300 group-hover:text-slate-500 transition-colors"></i>
-                    <div class="w-10 h-10 sm:w-16 sm:h-16 shrink-0 rounded-xl sm:rounded-2xl bg-slate-600 text-white flex items-center justify-center shadow-md shadow-slate-200 group-hover:scale-110 transition-transform">
-                        <i data-lucide="file-text" class="w-5 h-5 sm:w-8 sm:h-8"></i>
-                    </div>
-                    <div class="min-w-0 w-full">
-                        <h2 class="font-bold text-slate-900 text-[10px] sm:text-sm leading-tight">To PDF</h2>
-                        <p class="hidden sm:block text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">Ubah dokumen menjadi PDF</p>
-                    </div>
-                </a>
-                <a href="kartu.html" target="_blank" rel="noopener noreferrer" class="menu-tile group relative aspect-square flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 p-1.5 sm:p-3 bg-white hover:bg-fuchsia-50 active:scale-[0.96] rounded-2xl border border-slate-200 hover:border-fuchsia-300 shadow-md transition-all text-center">
-                    <i data-lucide="external-link" class="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 text-slate-300 group-hover:text-fuchsia-500 transition-colors"></i>
+                <button type="button" onclick="openDocChooser()" class="menu-tile group relative aspect-square flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 p-1.5 sm:p-3 bg-white hover:bg-fuchsia-50 active:scale-[0.96] rounded-2xl border border-slate-200 hover:border-fuchsia-300 shadow-md transition-all text-center">
+                    <i data-lucide="chevrons-up-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 text-slate-300 group-hover:text-fuchsia-500 transition-colors"></i>
                     <div class="w-10 h-10 sm:w-16 sm:h-16 shrink-0 rounded-xl sm:rounded-2xl bg-fuchsia-600 text-white flex items-center justify-center shadow-md shadow-fuchsia-200 group-hover:scale-110 transition-transform">
-                        <i data-lucide="id-card" class="w-5 h-5 sm:w-8 sm:h-8"></i>
+                        <i data-lucide="files" class="w-5 h-5 sm:w-8 sm:h-8"></i>
                     </div>
                     <div class="min-w-0 w-full">
-                        <h2 class="font-bold text-slate-900 text-[10px] sm:text-sm leading-tight">Generator Kartu</h2>
-                        <p class="hidden sm:block text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">Buat kartu otomatis</p>
+                        <h2 class="font-bold text-slate-900 text-[10px] sm:text-sm leading-tight">PDF & Kartu</h2>
+                        <p class="hidden sm:block text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">Pilih To PDF atau Generator Kartu</p>
                     </div>
-                </a>
+                </button>
             </div>
 
             <button onclick="openSharedConfigModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-yellow-600 hover:text-yellow-400">
@@ -291,6 +295,30 @@
                     <div class="w-16 h-16 rounded-2xl bg-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200 group-hover:scale-110 transition-transform"><i data-lucide="graduation-cap" class="w-8 h-8"></i></div>
                     <span class="font-bold text-slate-900 text-sm">Murid</span>
                     <span class="text-[11px] text-slate-500 leading-snug">Belajar & materi siswa</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIH: TO PDF / GENERATOR KARTU -->
+    <div id="doc-chooser-modal" onclick="if(event.target===this)closeDocChooser()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[70] flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="files" class="w-5 h-5 text-fuchsia-600"></i> Pilih Alat
+                </h3>
+                <button type="button" onclick="closeDocChooser()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg" aria-label="Tutup"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <a href="https://fansensei12.github.io/irfan2pdf" target="_blank" rel="noopener noreferrer" onclick="closeDocChooser()" class="group flex flex-col items-center justify-center gap-2 p-4 aspect-square bg-white hover:bg-slate-50 active:scale-[0.96] rounded-2xl border border-slate-200 hover:border-slate-300 shadow-md transition-all text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-600 text-white flex items-center justify-center shadow-md shadow-slate-200 group-hover:scale-110 transition-transform"><i data-lucide="file-text" class="w-8 h-8"></i></div>
+                    <span class="font-bold text-slate-900 text-sm">To PDF</span>
+                    <span class="text-[11px] text-slate-500 leading-snug">Ubah dokumen menjadi PDF</span>
+                </a>
+                <a href="kartu.html" target="_blank" rel="noopener noreferrer" onclick="closeDocChooser()" class="group flex flex-col items-center justify-center gap-2 p-4 aspect-square bg-white hover:bg-fuchsia-50 active:scale-[0.96] rounded-2xl border border-slate-200 hover:border-fuchsia-300 shadow-md transition-all text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-fuchsia-600 text-white flex items-center justify-center shadow-md shadow-fuchsia-200 group-hover:scale-110 transition-transform"><i data-lucide="id-card" class="w-8 h-8"></i></div>
+                    <span class="font-bold text-slate-900 text-sm">Generator Kartu</span>
+                    <span class="text-[11px] text-slate-500 leading-snug">Buat kartu otomatis</span>
                 </a>
             </div>
         </div>
@@ -1197,6 +1225,7 @@
 
             <div class="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                 <span id="nl-counter-info" class="bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg text-xs font-bold">0 Siswa</span>
+                <button type="button" id="nl-note-toggle-btn" onclick="nl_toggleNotes()" title="Tampilkan / sembunyikan kolom catatan" class="text-xs font-semibold flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"></button>
                 <button type="button" id="nl-pad-mode-btn" onclick="nl_togglePadMode()" title="Ketuk kotak nilai dengan pen untuk menulis angka. Jika stylus Anda terbaca sebagai jari, ubah ke 'Pen + jari'." class="text-xs font-semibold flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"></button>
                 <button onclick="nl_fetchFromGoogleSheet()" title="Tarik data terbaru dari Sheet" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Sheet
@@ -1362,6 +1391,27 @@
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button onclick="nl_closeConfirmModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
                 <button id="nl-confirm-modal-btn" onclick="nl_executeConfirmAction()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDITOR CATATAN (LAYAR BESAR) -->
+    <div id="nl-note-modal" class="hidden fixed inset-0 z-[92] bg-slate-100 flex flex-col items-center">
+        <div class="w-full max-w-[1500px] flex items-center justify-between gap-3 px-3 py-2.5">
+            <div class="min-w-0">
+                <h3 id="nl-note-title" class="font-extrabold text-slate-900 text-base sm:text-lg truncate"></h3>
+                <p id="nl-note-sub" class="text-xs text-indigo-600 font-bold"></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="nl_noteUndo()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1"><i data-lucide="undo-2" class="w-4 h-4"></i> Urungkan</button>
+                <button type="button" onclick="nl_noteClear()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1"><i data-lucide="eraser" class="w-4 h-4"></i> Hapus</button>
+                <button type="button" onclick="nl_closeNote()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-700">Selesai</button>
+            </div>
+        </div>
+        <div class="flex-1 w-full flex items-center justify-center px-3 pb-3">
+            <div id="nl-note-wrap" class="relative rounded-2xl border-2 border-slate-300 shadow-lg overflow-hidden">
+                <canvas id="nl-note-canvas"></canvas>
+                <span id="nl-note-hint" class="absolute inset-0 flex items-center justify-center text-base font-semibold text-slate-300 pointer-events-none">Tulis catatan di sini dengan pen</span>
             </div>
         </div>
     </div>
@@ -1578,6 +1628,7 @@
             lucide.createIcons();
             nl_updatePadModeBtn();
             nl_renderInkTabs();
+            nl_applyNotesVisibility(false);
             nl_initInkCanvases();
         }
 
@@ -1672,7 +1723,7 @@
                     return `
                         <div class="flex flex-col items-center gap-1 shrink-0">
                             <span class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase truncate max-w-[80px] sm:max-w-[112px]">${nl_escapeHtml(col.title)}</span>
-                            <input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"
+                            <input type="text" readonly inputmode="none" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"
                                 value="${nl_escapeHtml(scoreVal)}" 
                                 placeholder="0" 
                                 data-stu-idx="${idx}"
@@ -1685,7 +1736,7 @@
                                 onkeydown="nl_handleGradeKeyDown(event, ${idx}, ${cIdx})"
                                 oninput="nl_updateGrade('${s.id}', '${col.id}', nl_sanitizeGradeInput(this))"
                                 onblur="nl_flushGradeSync('${s.id}', '${col.id}', this.value)"
-                                class="nl-grade-input w-20 sm:w-28 h-14 sm:h-[72px] px-2 bg-slate-50 border-2 border-slate-300 rounded-2xl text-xl sm:text-3xl font-bold text-center text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                                class="nl-grade-input cursor-pointer w-20 sm:w-28 h-14 sm:h-[72px] px-2 bg-slate-50 border-2 border-slate-300 rounded-2xl text-xl sm:text-3xl font-bold text-center text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
                         </div>
                     `;
                 }).join('');
@@ -1723,13 +1774,11 @@
                             </div>
                         </div>
 
-                        <div class="nl-ink-wrap relative w-full lg:flex-1 lg:min-w-[240px] h-28 sm:h-32 rounded-2xl border-2 border-dashed border-slate-300 overflow-hidden" data-ink-base="${nl_escapeHtml(nl_inkBase(s))}">
+                        <div class="nl-ink-wrap relative w-full lg:flex-1 lg:min-w-[240px] h-28 sm:h-32 rounded-2xl border-2 border-dashed border-slate-300 overflow-hidden" data-ink-base="${nl_escapeHtml(nl_inkBase(s))}" data-ink-name="${nl_escapeHtml(s.nama)}" onclick="nl_openNoteEditor(this)" title="Ketuk untuk memperbesar dan menulis catatan">
                             <canvas class="nl-ink-canvas"></canvas>
-                            <span class="nl-ink-hint absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-semibold text-slate-300 pointer-events-none">Tulis catatan dengan pen di sini</span>
+                            <span class="nl-ink-hint absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-semibold text-slate-300 pointer-events-none">Ketuk untuk menulis catatan</span>
                             <span class="nl-ink-badge absolute left-2 top-1 text-[10px] font-bold text-indigo-400 pointer-events-none"></span>
-                            <button type="button" class="nl-ink-clear absolute top-1 right-1 z-10 p-1.5 rounded-lg bg-white/90 border border-slate-200 text-slate-400 hover:text-red-600" style="touch-action:manipulation" title="Hapus tulisan judul ini">
-                                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
-                            </button>
+                            <span class="absolute right-1.5 top-1.5 p-1 rounded-lg bg-white/90 border border-slate-200 text-slate-400 pointer-events-none"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></span>
                         </div>
                     </div>
                 `;
@@ -1763,7 +1812,16 @@
             localStorage.setItem('input_nilai_pad_auto', v ? '1' : '0');
         }
 
+        function nl_unlockTyping(el) {
+            el.removeAttribute('readonly');
+            el.setAttribute('inputmode', 'decimal');
+            el.addEventListener('blur', () => {
+                el.setAttribute('readonly', '');
+                el.setAttribute('inputmode', 'none');
+            }, { once: true });
+        }
         function nl_gradePointerDown(e, el) {
+            if (e.pointerType === 'mouse') { nl_unlockTyping(el); return; } // komputer/laptop: tetap bisa ketik
             if (e.pointerType !== 'pen') return;
             e.preventDefault();
             setTimeout(() => el.blur(), 0);
@@ -2010,7 +2068,7 @@
         function nl_padManual() {
             const el = nl_pad.el;
             nl_closePad();
-            if (el) { el.focus(); el.select(); }
+            if (el) { nl_unlockTyping(el); el.focus(); el.select(); }
         }
 
 
@@ -2060,114 +2118,250 @@
             nl_initInkCanvases();
         }
 
+        // ---- tampil/sembunyi kolom catatan
+        function nl_notesVisible() { return localStorage.getItem('input_nilai_note_visible') !== '0'; }
+        function nl_applyNotesVisibility(reinit) {
+            const vis = nl_notesVisible();
+            const list = document.getElementById('nl-student-vertical-list');
+            const tabs = document.getElementById('nl-ink-tabs');
+            const btn = document.getElementById('nl-note-toggle-btn');
+            if (list) list.classList.toggle('nl-notes-hidden', !vis);
+            if (tabs) tabs.style.display = vis ? '' : 'none';
+            if (btn) {
+                btn.innerHTML = vis ? '📝 Catatan: Tampil' : '📝 Catatan: Sembunyi';
+                btn.classList.toggle('bg-indigo-50', vis);
+                btn.classList.toggle('text-indigo-700', vis);
+            }
+            if (vis && reinit) setTimeout(nl_initInkCanvases, 30);
+        }
+        function nl_toggleNotes() {
+            localStorage.setItem('input_nilai_note_visible', nl_notesVisible() ? '0' : '1');
+            nl_applyNotesVisibility(true);
+        }
+
+        // ---- format catatan: halaman logis 1200 x 600, goresan disimpan [x, y, lebar*2]
+        const NL_NOTE_W = 1200, NL_NOTE_H = 600;
+        function nl_noteEntry(raw) {
+            if (!raw) return { img: '', strokes: [] };
+            if (typeof raw === 'string') return { img: raw, strokes: [] }; // catatan lama (gambar)
+            return { img: raw.img || '', strokes: raw.strokes || [] };
+        }
+        function nl_noteIsEmpty(e) { return !e.img && !e.strokes.length; }
+
+        function nl_noteDrawStrokes(ctx, strokes, minW) {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#1e3a8a';
+            strokes.forEach(st => {
+                if (!st.length) return;
+                if (st.length === 1) {
+                    ctx.lineWidth = Math.max(minW, st[0][2] / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(st[0][0], st[0][1]);
+                    ctx.lineTo(st[0][0] + 0.01, st[0][1] + 0.01);
+                    ctx.stroke();
+                    return;
+                }
+                for (let i = 1; i < st.length; i++) {
+                    ctx.lineWidth = Math.max(minW, st[i][2] / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(st[i - 1][0], st[i - 1][1]);
+                    ctx.lineTo(st[i][0], st[i][1]);
+                    ctx.stroke();
+                }
+            });
+        }
+
+        function nl_noteRenderPreview(wrap, entry) {
+            const canvas = wrap.querySelector('canvas');
+            const w = wrap.clientWidth, h = wrap.clientHeight;
+            if (!w || !h) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            const ctx = canvas.getContext('2d');
+            const sc = Math.min(w / NL_NOTE_W, h / NL_NOTE_H);
+            ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+            const key = wrap._inkKey;
+            const drawAll = img => {
+                ctx.clearRect(0, 0, NL_NOTE_W, NL_NOTE_H);
+                if (img) ctx.drawImage(img, 0, 0, NL_NOTE_W, NL_NOTE_H);
+                nl_noteDrawStrokes(ctx, entry.strokes, 1.4 / sc);
+            };
+            drawAll(null);
+            if (entry.img) {
+                const im = new Image();
+                im.onload = () => { if (wrap._inkKey === key) drawAll(im); };
+                im.src = entry.img;
+            }
+        }
+
         function nl_initInkCanvases() {
             const title = nl_activeInkTitle();
             const store = nl_loadInkStore();
-            const dpr = window.devicePixelRatio || 1;
-
             document.querySelectorAll('#nl-student-vertical-list .nl-ink-wrap').forEach(wrap => {
-                const canvas = wrap.querySelector('canvas');
-                const hint = wrap.querySelector('.nl-ink-hint');
-                const badge = wrap.querySelector('.nl-ink-badge');
-                const w = wrap.clientWidth, h = wrap.clientHeight;
-                if (!w || !h) return;
-
                 const key = wrap.dataset.inkBase + '|' + title.toLowerCase();
                 wrap._inkKey = key;
-                wrap._inkW = w;
-                wrap._inkH = h;
-
-                canvas.width = Math.round(w * dpr);
-                canvas.height = Math.round(h * dpr);
-                const ctx = canvas.getContext('2d');
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.strokeStyle = '#1e3a8a';
-                wrap._inkCtx = ctx;
-
-                badge.innerText = title;
-                hint.innerText = title ? 'Tulis catatan ' + title + ' di sini' : 'Pilih judul nilai dulu';
-                hint.style.display = store[key] ? 'none' : '';
-
-                if (store[key]) {
-                    const img = new Image();
-                    img.onload = () => { if (wrap._inkKey === key) ctx.drawImage(img, 0, 0, w, h); };
-                    img.src = store[key];
-                }
-
-                if (wrap._inkBound) return;
-                wrap._inkBound = true;
-
-                wrap.querySelector('.nl-ink-clear').addEventListener('click', () => {
-                    wrap._inkCtx.clearRect(0, 0, wrap._inkW, wrap._inkH);
-                    nl_saveInk(wrap._inkKey, null);
-                    hint.style.display = '';
-                });
-                canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-                let drawing = false, last = null, scrollY = null, activeId = null;
-                const pos = e => {
-                    const r = canvas.getBoundingClientRect();
-                    return { x: e.clientX - r.left, y: e.clientY - r.top };
-                };
-                const segment = (e, from, to) => {
-                    const c = wrap._inkCtx;
-                    const erase = (e.buttons & 32) === 32; // ujung penghapus pen
-                    c.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
-                    c.strokeStyle = '#1e3a8a';
-                    c.lineWidth = erase ? 18 : (e.pointerType === 'pen' && e.pressure > 0 ? 1.4 + e.pressure * 3.2 : 2.4);
-                    c.beginPath();
-                    c.moveTo(from.x, from.y);
-                    c.lineTo(to.x, to.y);
-                    c.stroke();
-                };
-
-                canvas.addEventListener('pointerdown', e => {
-                    if (!wrap._inkKey || !title || activeId !== null) return;
-                    activeId = e.pointerId;
-                    canvas.setPointerCapture(e.pointerId);
-                    if (e.pointerType === 'touch' && nl_padMode !== 'all') { // jari = scroll halaman
-                        scrollY = e.clientY;
-                        return;
-                    }
-                    e.preventDefault();
-                    drawing = true;
-                    last = pos(e);
-                    segment(e, last, { x: last.x + 0.01, y: last.y + 0.01 });
-                    hint.style.display = 'none';
-                });
-                canvas.addEventListener('pointermove', e => {
-                    if (e.pointerId !== activeId) return;
-                    if (scrollY !== null) {
-                        window.scrollBy(0, scrollY - e.clientY);
-                        scrollY = e.clientY;
-                        return;
-                    }
-                    if (!drawing) return;
-                    e.preventDefault();
-                    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
-                    evs.forEach(ev => {
-                        const p = pos(ev);
-                        segment(ev, last, p);
-                        last = p;
-                    });
-                });
-                const finish = e => {
-                    if (e.pointerId !== activeId) return;
-                    activeId = null;
-                    scrollY = null;
-                    if (drawing) {
-                        drawing = false;
-                        last = null;
-                        wrap._inkCtx.globalCompositeOperation = 'source-over';
-                        nl_saveInk(wrap._inkKey, canvas.toDataURL('image/png'));
-                    }
-                };
-                canvas.addEventListener('pointerup', finish);
-                canvas.addEventListener('pointercancel', finish);
+                const entry = nl_noteEntry(store[key]);
+                wrap.querySelector('.nl-ink-badge').innerText = title;
+                const hint = wrap.querySelector('.nl-ink-hint');
+                hint.innerText = title ? 'Ketuk untuk menulis catatan ' + title : 'Pilih judul nilai dulu';
+                hint.style.display = nl_noteIsEmpty(entry) ? '' : 'none';
+                nl_noteRenderPreview(wrap, entry);
             });
         }
+
+        // ---- editor catatan layar besar
+        const nl_note = { open: false, wrap: null, key: '', entry: null, legacyImg: null, ctx: null, s: 1, cur: null, pid: null, drawing: false, last: null };
+
+        function nl_openNoteEditor(wrap) {
+            if (nl_note.open) return;
+            const title = nl_activeInkTitle();
+            if (!title) { nl_showToast('Pilih judul', 'Pilih judul nilai dulu sebelum menulis catatan.', 'error'); return; }
+            nl_note.open = true;
+            nl_note.wrap = wrap;
+            nl_note.key = wrap.dataset.inkBase + '|' + title.toLowerCase();
+            nl_note.entry = nl_noteEntry(nl_loadInkStore()[nl_note.key]);
+            nl_note.legacyImg = null;
+            document.getElementById('nl-note-title').innerText = wrap.dataset.inkName || '';
+            document.getElementById('nl-note-sub').innerText = 'Catatan ' + title;
+            document.getElementById('nl-note-modal').classList.remove('hidden');
+            lucide.createIcons();
+            nl_noteSetupCanvas();
+            nl_noteRedraw();
+            if (nl_note.entry.img) {
+                const key = nl_note.key;
+                const im = new Image();
+                im.onload = () => { if (nl_note.open && nl_note.key === key) { nl_note.legacyImg = im; nl_noteRedraw(); } };
+                im.src = nl_note.entry.img;
+            }
+        }
+
+        function nl_noteSetupCanvas() {
+            const wrapEl = document.getElementById('nl-note-wrap');
+            const canvas = document.getElementById('nl-note-canvas');
+            const dpr = window.devicePixelRatio || 1;
+            const availW = Math.min(window.innerWidth - 24, 1500);
+            const availH = window.innerHeight - 100;
+            const dw = Math.max(260, Math.min(availW, availH * 2));
+            const dh = dw / 2;
+            wrapEl.style.width = dw + 'px';
+            wrapEl.style.height = dh + 'px';
+            canvas.width = Math.round(dw * dpr);
+            canvas.height = Math.round(dh * dpr);
+            nl_note.s = dw / NL_NOTE_W;
+            nl_note.ctx = canvas.getContext('2d');
+            nl_note.ctx.setTransform(dpr * nl_note.s, 0, 0, dpr * nl_note.s, 0, 0);
+        }
+
+        function nl_noteRedraw() {
+            const ctx = nl_note.ctx;
+            ctx.clearRect(0, 0, NL_NOTE_W, NL_NOTE_H);
+            if (nl_note.legacyImg) ctx.drawImage(nl_note.legacyImg, 0, 0, NL_NOTE_W, NL_NOTE_H);
+            nl_noteDrawStrokes(ctx, nl_note.entry.strokes, 1.4 / nl_note.s);
+            const empty = !nl_note.legacyImg && !nl_note.entry.img && !nl_note.entry.strokes.length;
+            document.getElementById('nl-note-hint').style.display = empty ? '' : 'none';
+        }
+
+        function nl_noteSave() {
+            const store = nl_loadInkStore();
+            const e = nl_note.entry;
+            if (nl_noteIsEmpty(e)) delete store[nl_note.key];
+            else store[nl_note.key] = { img: e.img || '', strokes: e.strokes };
+            try {
+                localStorage.setItem(NL_INK_STORE_KEY, JSON.stringify(store));
+            } catch (err) {
+                nl_showToast('Penyimpanan penuh', 'Catatan tidak dapat disimpan. Hapus beberapa catatan lama.', 'error');
+            }
+        }
+
+        function nl_noteUndo() {
+            if (!nl_note.open || !nl_note.entry.strokes.length) return;
+            nl_note.entry.strokes.pop();
+            nl_noteRedraw();
+            nl_noteSave();
+        }
+        function nl_noteClear() {
+            if (!nl_note.open) return;
+            nl_note.entry = { img: '', strokes: [] };
+            nl_note.legacyImg = null;
+            nl_noteRedraw();
+            nl_noteSave();
+        }
+        function nl_closeNote() {
+            if (!nl_note.open) return;
+            nl_note.open = false;
+            nl_note.drawing = false;
+            nl_note.pid = null;
+            document.getElementById('nl-note-modal').classList.add('hidden');
+            nl_initInkCanvases();
+        }
+
+        function nl_noteInit() {
+            const canvas = document.getElementById('nl-note-canvas');
+            if (!canvas) return;
+            const pt = e => {
+                const r = canvas.getBoundingClientRect();
+                const phys = e.pointerType === 'pen' && e.pressure > 0 ? 2 + e.pressure * 3.5 : 3;
+                return { x: (e.clientX - r.left) / nl_note.s, y: (e.clientY - r.top) / nl_note.s, w: phys / nl_note.s };
+            };
+            const seg = (a, b) => {
+                const c = nl_note.ctx;
+                c.lineCap = 'round';
+                c.strokeStyle = '#1e3a8a';
+                c.lineWidth = b.w;
+                c.beginPath();
+                c.moveTo(a.x, a.y);
+                c.lineTo(b.x, b.y);
+                c.stroke();
+            };
+            const store = p => [Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.w * 2))];
+            canvas.addEventListener('contextmenu', e => e.preventDefault());
+            canvas.addEventListener('pointerdown', e => {
+                if (!nl_note.open || nl_note.pid !== null) return;
+                if (e.pointerType === 'touch' && nl_padMode !== 'all') return; // tolak telapak tangan
+                e.preventDefault();
+                nl_note.pid = e.pointerId;
+                canvas.setPointerCapture(e.pointerId);
+                nl_note.drawing = true;
+                const p = pt(e);
+                nl_note.last = p;
+                nl_note.cur = [store(p)];
+                seg(p, { x: p.x + 0.01, y: p.y + 0.01, w: p.w });
+                document.getElementById('nl-note-hint').style.display = 'none';
+            });
+            canvas.addEventListener('pointermove', e => {
+                if (!nl_note.drawing || e.pointerId !== nl_note.pid) return;
+                e.preventDefault();
+                const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+                evs.forEach(ev => {
+                    const p = pt(ev);
+                    const d = Math.hypot(p.x - nl_note.last.x, p.y - nl_note.last.y) * nl_note.s;
+                    if (d < 1) return;
+                    seg(nl_note.last, p);
+                    nl_note.last = p;
+                    nl_note.cur.push(store(p));
+                });
+            });
+            const finish = e => {
+                if (e.pointerId !== nl_note.pid) return;
+                nl_note.pid = null;
+                if (!nl_note.drawing) return;
+                nl_note.drawing = false;
+                if (nl_note.cur && nl_note.cur.length) nl_note.entry.strokes.push(nl_note.cur);
+                nl_note.cur = null;
+                nl_noteSave();
+            };
+            canvas.addEventListener('pointerup', finish);
+            canvas.addEventListener('pointercancel', finish);
+            document.addEventListener('keydown', e => { if (nl_note.open && e.key === 'Escape') nl_closeNote(); });
+            window.addEventListener('resize', () => {
+                if (!nl_note.open) return;
+                nl_noteSetupCanvas();
+                nl_noteRedraw();
+            });
+        }
+        document.addEventListener('DOMContentLoaded', nl_noteInit);
 
         // Bersihkan input (tulisan tangan/stylus): hanya angka & satu titik desimal
         function nl_sanitizeGradeInput(el) {
