@@ -412,6 +412,16 @@
                         <span class="block text-[10px] text-slate-500 font-normal truncate">Unduh file .xlsx</span>
                     </div>
                 </button>
+
+                <button onclick="pn_openCopyModal(); pn_closeSidebar();" class="w-full flex items-center gap-3 px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 active:scale-98 text-slate-800 text-xs font-bold rounded-xl border border-slate-200 transition-all text-left group">
+                    <div class="w-7 h-7 rounded-lg bg-slate-700 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                        <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <span class="block truncate">Salin ke Excel</span>
+                        <span class="block text-[10px] text-slate-500 font-normal truncate">Copy data, lalu tempel di Excel</span>
+                    </div>
+                </button>
             </div>
 
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
@@ -511,6 +521,63 @@
     </main>
 
     <!-- MODAL CONNECT GOOGLE SHEET -->
+    <!-- MODAL: SALIN DATA PENANDA UNTUK EXCEL -->
+    <div id="pn-copy-modal" onclick="if(event.target===this)pn_closeCopyModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[75] flex items-center justify-center p-3 hidden">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-100 p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2"><i data-lucide="clipboard-copy" class="w-5 h-5 text-indigo-600"></i> Salin Data Penanda</h3>
+                <button type="button" onclick="pn_closeCopyModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg" aria-label="Tutup"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Siswa</span>
+                <div class="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                    <label class="flex items-center gap-2"><input type="radio" name="pn-copy-scope" value="view" checked onchange="pn_refreshCopyPreview()"> Sesuai tampilan sekarang (kelas &amp; pencarian)</label>
+                    <label class="flex items-center gap-2"><input type="radio" name="pn-copy-scope" value="all" onchange="pn_refreshCopyPreview()"> Semua siswa</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="pn-copy-only-marked" onchange="pn_refreshCopyPreview()"> Hanya siswa yang punya tanda (minimal 1 centang)</label>
+                </div>
+            </div>
+
+            <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Kolom penanda yang disalin</span>
+                <div id="pn-copy-cols" class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-700"></div>
+            </div>
+
+            <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Isi sel penanda</span>
+                <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-700">
+                    <label class="flex items-center gap-2"><input type="radio" name="pn-copy-fmt" value="yatidak" checked onchange="pn_refreshCopyPreview()"> YA / TIDAK</label>
+                    <label class="flex items-center gap-2"><input type="radio" name="pn-copy-fmt" value="satunol" onchange="pn_refreshCopyPreview()"> 1 / 0</label>
+                    <label class="flex items-center gap-2"><input type="radio" name="pn-copy-fmt" value="ceklis" onchange="pn_refreshCopyPreview()"> ✓ / kosong</label>
+                </div>
+            </div>
+
+            <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Sertakan</span>
+                <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-700">
+                    <label class="flex items-center gap-2"><input type="checkbox" id="pn-copy-inc-no" checked onchange="pn_refreshCopyPreview()"> No</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="pn-copy-inc-kelas" checked onchange="pn_refreshCopyPreview()"> Kelas</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="pn-copy-inc-nis" checked onchange="pn_refreshCopyPreview()"> NIS</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" id="pn-copy-inc-header" checked onchange="pn_refreshCopyPreview()"> Baris judul</label>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pratinjau</span>
+                    <span id="pn-copy-info" class="text-[11px] font-semibold text-slate-500"></span>
+                </div>
+                <textarea id="pn-copy-preview" readonly wrap="off" rows="6" class="w-full text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-xl p-2 text-slate-700 resize-none overflow-auto"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="pn_closeCopyModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
+                <button type="button" onclick="pn_copyToClipboard()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-700 inline-flex items-center gap-1.5"><i data-lucide="clipboard-copy" class="w-4 h-4"></i> Salin</button>
+            </div>
+            <p class="text-[11px] text-slate-400">Setelah tersalin, buka Excel, pilih sel A1, lalu tempel (Ctrl+V atau tahan lama lalu Tempel).</p>
+        </div>
+    </div>
+
     <div id="pn-config-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-100 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1083,6 +1150,112 @@
             } catch (e) {
                 console.error(e);
             }
+        }
+
+
+        // ===== SALIN DATA PENANDA KE EXCEL (tab-separated) =====
+        function pn_openCopyModal() {
+            const box = document.getElementById('pn-copy-cols');
+            box.innerHTML = pn_columns.map(col =>
+                `<label class="flex items-center gap-2"><input type="checkbox" class="pn-copy-col" value="${pn_escapeHtml(col.id)}" ${pn_isColumnHidden(col) ? '' : 'checked'} onchange="pn_refreshCopyPreview()"> ${pn_escapeHtml(col.title)}</label>`
+            ).join('') || '<span class="text-slate-400">Belum ada kolom penanda.</span>';
+            document.getElementById('pn-copy-modal').classList.remove('hidden');
+            pn_refreshCopyPreview();
+            if (window.lucide) lucide.createIcons();
+        }
+        function pn_closeCopyModal() {
+            document.getElementById('pn-copy-modal').classList.add('hidden');
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') pn_closeCopyModal(); });
+
+        function pn_tsvCell(v) {
+            let t = String(v === null || v === undefined ? '' : v).replace(/[\t\r\n]+/g, ' ');
+            if (t.indexOf('"') !== -1) t = '"' + t.replace(/"/g, '""') + '"';
+            return t;
+        }
+
+        function pn_buildCopyText() {
+            const scope = (document.querySelector('input[name="pn-copy-scope"]:checked') || {}).value || 'view';
+            const fmt = (document.querySelector('input[name="pn-copy-fmt"]:checked') || {}).value || 'yatidak';
+            const onlyMarked = document.getElementById('pn-copy-only-marked').checked;
+            const incNo = document.getElementById('pn-copy-inc-no').checked;
+            const incKelas = document.getElementById('pn-copy-inc-kelas').checked;
+            const incNis = document.getElementById('pn-copy-inc-nis').checked;
+            const incHeader = document.getElementById('pn-copy-inc-header').checked;
+            const pickedIds = Array.from(document.querySelectorAll('.pn-copy-col:checked')).map(el => el.value);
+            const cols = pn_columns.filter(c => pickedIds.indexOf(c.id) !== -1);
+
+            sortStudentsInPlace(pn_students);
+            let list = pn_students;
+            if (scope === 'view') {
+                const searchVal = document.getElementById('pn-search-input').value.toLowerCase().trim();
+                const classVal = document.getElementById('pn-filter-class').value;
+                if (classVal !== 'NONE') {
+                    list = pn_students.filter(s => {
+                        const matchSearch = (s.nama && s.nama.toLowerCase().includes(searchVal)) ||
+                                            (s.kelas && s.kelas.toLowerCase().includes(searchVal)) ||
+                                            (s.nis && s.nis.toLowerCase().includes(searchVal));
+                        const matchClass = (classVal === 'ALL') || (s.kelas === classVal);
+                        return matchSearch && matchClass;
+                    });
+                }
+            }
+            if (onlyMarked) list = list.filter(s => cols.some(c => s.checks && s.checks[c.id]));
+
+            const mark = on => fmt === 'satunol' ? (on ? '1' : '0') : fmt === 'ceklis' ? (on ? '✓' : '') : (on ? 'YA' : 'TIDAK');
+
+            const lines = [];
+            if (incHeader) {
+                const h = [];
+                if (incNo) h.push('No');
+                if (incKelas) h.push('Kelas');
+                if (incNis) h.push('NIS');
+                h.push('Nama Siswa');
+                cols.forEach(c => h.push(c.title));
+                lines.push(h.map(pn_tsvCell).join('\t'));
+            }
+            list.forEach((s, i) => {
+                const r = [];
+                if (incNo) r.push(i + 1);
+                if (incKelas) r.push(s.kelas || '');
+                if (incNis) r.push(s.nis || '');
+                r.push(s.nama || '');
+                cols.forEach(c => r.push(mark(Boolean(s.checks && s.checks[c.id]))));
+                lines.push(r.map(pn_tsvCell).join('\t'));
+            });
+            return { text: lines.join('\n'), rows: list.length, cols: cols.length };
+        }
+
+        function pn_refreshCopyPreview() {
+            const r = pn_buildCopyText();
+            document.getElementById('pn-copy-preview').value = r.text;
+            document.getElementById('pn-copy-info').innerText = `${r.rows} siswa × ${r.cols} kolom penanda`;
+        }
+
+        async function pn_copyToClipboard() {
+            const r = pn_buildCopyText();
+            if (!r.rows) { pn_showToast('Tidak ada data', 'Tidak ada siswa yang cocok dengan pilihan.', 'error'); return; }
+            const ta = document.getElementById('pn-copy-preview');
+            ta.value = r.text;
+            let ok = false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(r.text);
+                    ok = true;
+                }
+            } catch (e) { ok = false; }
+            if (!ok) {
+                try {
+                    ta.removeAttribute('readonly');
+                    ta.focus();
+                    ta.select();
+                    ta.setSelectionRange(0, ta.value.length);
+                    ok = document.execCommand('copy');
+                } catch (e) { ok = false; }
+                ta.setAttribute('readonly', '');
+            }
+            if (ok) pn_showToast('Tersalin', `${r.rows} siswa siap ditempel di Excel.`, 'success');
+            else pn_showToast('Gagal menyalin', 'Tekan lama pada kotak pratinjau, Pilih Semua, lalu Salin.', 'error');
         }
 
         function pn_exportToExcel() {
