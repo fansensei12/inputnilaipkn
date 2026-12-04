@@ -1896,7 +1896,7 @@
                     return `
                         <div class="flex flex-col items-center gap-1 shrink-0">
                             <span class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase truncate max-w-[80px] sm:max-w-[112px]">${nl_escapeHtml(col.title)}</span>
-                            <input type="text" readonly inputmode="none" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"
+                            <input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"
                                 value="${nl_escapeHtml(scoreVal)}" 
                                 placeholder="0" 
                                 data-stu-idx="${idx}"
@@ -1977,8 +1977,8 @@
             localStorage.setItem('input_nilai_pad_mode', nl_padMode);
             nl_updatePadModeBtn();
             nl_showToast('Mode tulis nilai', nl_padMode === 'all'
-                ? 'Ketuk kotak nilai dengan pen ATAU jari untuk membuka kertas tulis.'
-                : 'Hanya pen yang membuka kertas tulis. Jari tetap mengetik biasa.', 'success');
+                ? 'Ketuk kotak nilai dengan pen ATAU jari untuk membuka kertas tulis (papan ketik tidak muncul).'
+                : 'Pen membuka kertas tulis. Jari mengetik dengan papan ketik biasa.', 'success');
         }
         function nl_padToggleAuto(v) {
             nl_padAuto = !!v;
@@ -1986,15 +1986,11 @@
         }
 
         function nl_unlockTyping(el) {
+            // Kotak nilai selalu bisa diketik (papan ketik muncul saat disentuh jari)
             el.removeAttribute('readonly');
             el.setAttribute('inputmode', 'decimal');
-            el.addEventListener('blur', () => {
-                el.setAttribute('readonly', '');
-                el.setAttribute('inputmode', 'none');
-            }, { once: true });
         }
         function nl_gradePointerDown(e, el) {
-            if (e.pointerType === 'mouse') { nl_unlockTyping(el); return; } // komputer/laptop: tetap bisa ketik
             if (e.pointerType !== 'pen') return;
             e.preventDefault();
             setTimeout(() => el.blur(), 0);
