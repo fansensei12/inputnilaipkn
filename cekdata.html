@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CekData Pro — Pembanding Data Excel & Nilai Rapor Cadangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    textarea, .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlide 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium transition-all duration-300 bg-slate-900 text-white border-slate-700 dark:bg-slate-800">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg">Berhasil disalin!</span>
+  </div>
+
+  <!-- Navbar / Header with Page Switcher -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-indigo-500/25">
+          CD
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight">CekData <span class="text-indigo-500">Pro</span></h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              Excel & Rapor Tools
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Audit Kesamaan Data & Konversi Nilai Rapor Cadangan</p>
+        </div>
+      </div>
+
+      <!-- Main Page Navigation Menu in Header -->
+      <nav class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button id="navCompareBtn" onclick="switchMainPage('compare')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+          <span>🔍</span>
+          <span>Cek Kesamaan Data</span>
+        </button>
+        <button id="navRaporBtn" onclick="switchMainPage('rapor')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+          <span>📊</span>
+          <span>Nilai Rapor Cadangan</span>
+        </button>
+      </nav>
+
+      <!-- Utility Controls -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button onclick="loadCurrentPageSample()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5" title="Isi contoh data">
+          <span>✨</span>
+          <span>Contoh</span>
+        </button>
+        <button onclick="resetCurrentPage()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition flex items-center gap-1.5" title="Kosongkan halaman ini">
+          <span>🗑️</span>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+        <button onclick="toggleTheme()" id="themeBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Ganti Tema Gelap / Terang">
+          ☀️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 1: CEK KESAMAAN DATA                                             -->
+  <!-- ===================================================================== -->
+  <main id="pageCompare" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-in">
+
+    <!-- Input Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Data 1 Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+            <h2 class="font-bold text-sm">Data 1 (Acuan / Master)</h2>
+            <span id="count1" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">0 baris</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="pasteFromClipboard('input1', updateLineCounts)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 transition">
+              📋 Paste
+            </button>
+            <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+              📂 Excel/CSV
+              <input type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handleFileUpload(event, 'input1', updateLineCounts)" />
+            </label>
+          </div>
+        </div>
+        <div class="p-3 flex-1 flex flex-col">
+          <textarea id="input1" rows="7" oninput="updateLineCounts()" placeholder="Blok sel di Excel lalu tekan Ctrl+V di sini...&#10;Contoh nama berspasi:&#10;1	Sari Indah	80	85&#10;2	Andi Saputra	86	80" class="w-full flex-1 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 resize-y"></textarea>
+        </div>
+      </div>
+
+      <!-- Data 2 Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+            <h2 class="font-bold text-sm">Data 2 (Hasil / Pembanding)</h2>
+            <span id="count2" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400">0 baris</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="pasteFromClipboard('input2', updateLineCounts)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 transition">
+              📋 Paste
+            </button>
+            <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+              📂 Excel/CSV
+              <input type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handleFileUpload(event, 'input2', updateLineCounts)" />
+            </label>
+          </div>
+        </div>
+        <div class="p-3 flex-1 flex flex-col">
+          <textarea id="input2" rows="7" oninput="updateLineCounts()" placeholder="Blok sel data pembanding di Excel lalu tekan Ctrl+V di sini...&#10;Contoh nama berspasi:&#10;1	ANDI SAPUTRA	86	80&#10;2	sari indah	80	85" class="w-full flex-1 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 resize-y"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Output Arrangement Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Kolom Kunci (Nama / ID)</label>
+          <select id="keyMode" onchange="runCompare()" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="auto">Otomatis (Deteksi Nama / Abaikan No)</option>
+            <option value="0">Kolom ke-1</option>
+            <option value="1">Kolom ke-2 (Jika Kolom 1 = No)</option>
+            <option value="2">Kolom ke-3</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5">
+            Susunan Output Bersih (Ikuti Data 1 / Data 2)
+          </label>
+          <select id="outputMode" onchange="renderCleanOutput()" class="w-full rounded-xl bg-indigo-500/5 dark:bg-indigo-500/10 border border-indigo-500/30 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="sync_d1_val_d2">🔄 Urutan & Nama ikut Data 1, Nilai ambil dari Data 2 (Rapikan urutan tertukar)</option>
+            <option value="sync_d2_val_d1">🔄 Urutan & Nama ikut Data 2, Nilai ambil dari Data 1</option>
+            <option value="exact_d1">1️⃣ Persis seperti Data 1 (Urutan, Nama & Nilai Data 1)</option>
+            <option value="exact_d2">2️⃣ Persis seperti Data 2 (Urutan, Nama & Nilai Data 2)</option>
+          </select>
+        </div>
+
+        <div class="flex items-end">
+          <button onclick="runCompare()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-500/25 transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <span>🔍</span>
+            <span>Bandingkan Sekarang</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="hasHeader" onchange="runCompare()" class="rounded text-indigo-600 focus:ring-indigo-500 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700" />
+            <span class="text-slate-600 dark:text-slate-300 font-medium">Baris pertama adalah Judul Kolom (Header)</span>
+          </label>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
+            ✓ Nama berspasi utuh 1 kolom • Huruf besar/kecil sama • Beda 1 angka terdeteksi
+          </span>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="includeRowNum" checked onchange="renderCleanOutput()" class="rounded text-indigo-600 focus:ring-indigo-500 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700" />
+            <span class="text-slate-600 dark:text-slate-300 font-medium">Sertakan Nomor Urut di Output</span>
+          </label>
+        </div>
+        <button onclick="swapInputs()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+          <span>⇄</span> Tukar Posisi Data 1 & Data 2
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Container -->
+    <div id="resultsSection" class="hidden space-y-6 animate-in">
+      <!-- Summary Cards -->
+      <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Entitas</p>
+          <p id="statTotal" class="text-2xl font-extrabold mt-0.5">0</p>
+        </div>
+        <div class="bg-emerald-500/5 dark:bg-emerald-500/10 p-3.5 rounded-2xl border border-emerald-500/25">
+          <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">✅ Sama Persis</p>
+          <p id="statExact" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-amber-500/5 dark:bg-amber-500/10 p-3.5 rounded-2xl border border-amber-500/25">
+          <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">🔀 Urutan Tertukar</p>
+          <p id="statSwapped" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-rose-500/5 dark:bg-rose-500/10 p-3.5 rounded-2xl border border-rose-500/25">
+          <p class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">⚠️ Nilai / Angka Beda</p>
+          <p id="statDiff" class="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">0</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-slate-500/5 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-300/60 dark:border-slate-700">
+          <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">❓ Hanya di 1 Data</p>
+          <p id="statMissing" class="text-2xl font-extrabold text-slate-700 dark:text-slate-200 mt-0.5">0</p>
+        </div>
+      </section>
+
+      <!-- Tabs for Detailed Audit vs Clean Excel Output -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/70">
+          <div class="flex items-center gap-2">
+            <button id="tabAuditBtn" onclick="switchTab('audit')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition">
+              🔎 Hasil Audit Perbandingan
+            </button>
+            <button id="tabCleanBtn" onclick="switchTab('clean')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              📋 Hasil Susunan Siap Copy ke Excel
+            </button>
+          </div>
+
+          <div id="auditActions" class="flex flex-wrap items-center gap-2">
+            <select id="statusFilter" onchange="renderAuditTable()" class="rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold">
+              <option value="all">Tampilkan Semua</option>
+              <option value="issues">Hanya Beda / Tertukar / Hilang</option>
+              <option value="swapped">Hanya Urutan Tertukar</option>
+              <option value="diff">Hanya Nilai / Angka Beda</option>
+              <option value="exact">Hanya Sama Persis</option>
+            </select>
+            <button onclick="copyAuditToExcel(false)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              📋 Copy Laporan ke Excel
+            </button>
+            <button onclick="copyAuditToExcel(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition">
+              ⚠️ Copy yang Bermasalah Saja
+            </button>
+          </div>
+
+          <div id="cleanActions" class="hidden flex-wrap items-center gap-2">
+            <button onclick="copyCleanOutput()" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition">
+              📋 Copy Tabel Bersih ke Excel
+            </button>
+          </div>
+        </div>
+
+        <div id="auditView" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr id="auditThead" class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"></tr>
+            </thead>
+            <tbody id="auditTbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+
+        <div id="cleanView" class="hidden p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div>Mode aktif: <strong id="cleanModeLabel" class="text-indigo-600 dark:text-indigo-400">-</strong></div>
+            <div>Klik <strong>Copy Tabel Bersih ke Excel</strong> lalu langsung tekan <code>Ctrl+V</code> di sel Excel.</div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr id="cleanThead" class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"></tr>
+              </thead>
+              <tbody id="cleanTbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 2: NILAI RAPOR CADANGAN (WARNA RENTANG & KONVERSI)               -->
+  <!-- ===================================================================== -->
+  <main id="pageRapor" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-in">
+
+    <!-- Color Legend & Summary Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+            <span>📊</span>
+            <span>Nilai Rapor Cadangan & Konversi Nilai</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tempel daftar nilai dari Excel untuk melihat penanda warna rentang secara otomatis sebelum dan sesudah konversi.</p>
+        </div>
+        <span id="raporCount" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">0 baris data</span>
+      </div>
+
+      <!-- 4 Color Threshold Legend Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div class="flex items-center justify-between p-3 rounded-xl bg-red-500/15 border border-red-500/40">
+          <div class="flex items-center gap-2.5">
+            <span class="w-4 h-4 rounded-md bg-red-600 shadow-sm shadow-red-500/50 shrink-0"></span>
+            <div>
+              <p class="text-xs font-extrabold text-red-600 dark:text-red-400">Di bawah 80 (&lt; 80)</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Merah Menyala</p>
+            </div>
+          </div>
+          <span id="cntRed" class="text-lg font-extrabold text-red-600 dark:text-red-400 mono">0</span>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-xl bg-yellow-400/15 border border-yellow-400/40">
+          <div class="flex items-center gap-2.5">
+            <span class="w-4 h-4 rounded-md bg-yellow-400 shadow-sm shadow-yellow-400/50 shrink-0"></span>
+            <div>
+              <p class="text-xs font-extrabold text-yellow-700 dark:text-yellow-300">80 s.d. &lt; 84,5</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Kuning</p>
+            </div>
+          </div>
+          <span id="cntYellow" class="text-lg font-extrabold text-yellow-700 dark:text-yellow-300 mono">0</span>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-xl bg-sky-400/15 border border-sky-400/40">
+          <div class="flex items-center gap-2.5">
+            <span class="w-4 h-4 rounded-md bg-sky-400 shadow-sm shadow-sky-400/50 shrink-0"></span>
+            <div>
+              <p class="text-xs font-extrabold text-sky-700 dark:text-sky-300">84,5 s.d. &lt; 90,5</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Biru Muda</p>
+            </div>
+          </div>
+          <span id="cntSky" class="text-lg font-extrabold text-sky-700 dark:text-sky-300 mono">0</span>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40">
+          <div class="flex items-center gap-2.5">
+            <span class="w-4 h-4 rounded-md bg-emerald-500 shadow-sm shadow-emerald-500/50 shrink-0"></span>
+            <div>
+              <p class="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">Di atas 90,5 (&ge; 90,5)</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Hijau</p>
+            </div>
+          </div>
+          <span id="cntGreen" class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mono">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Input & Conversion Settings -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Input Box -->
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            <h3 class="font-bold text-sm">Input Data Nilai Rapor (Nama & Nilai)</h3>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="pasteFromClipboard('raporInput', processRaporData)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 transition">
+              📋 Paste
+            </button>
+            <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+              📂 Excel/CSV
+              <input type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handleFileUpload(event, 'raporInput', processRaporData)" />
+            </label>
+          </div>
+        </div>
+        <div class="p-3 flex-1 flex flex-col">
+          <textarea id="raporInput" rows="7" oninput="processRaporData()" placeholder="Blok kolom No, Nama, dan Nilai di Excel lalu Ctrl+V di sini...&#10;Contoh:&#10;1	Sari Indah	76	82	88&#10;2	Andi Saputra	84,5	91	79" class="w-full flex-1 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+        </div>
+      </div>
+
+      <!-- Conversion Panel -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <h3 class="font-bold text-sm flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+            <span>⚙️</span>
+            <span>Pengaturan Konversi Nilai</span>
+          </h3>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Metode Konversi</label>
+            <select id="convMethod" onchange="toggleConvInputs(); processRaporData()" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="none">Tanpa Konversi (Cek Warna Nilai Asli Saja)</option>
+              <option value="floor_kkm">Naikkan Nilai &lt; KKM ke Batas Minimal (Dongkrak)</option>
+              <option value="scale_range">Konversi Skala Rentang (Min Awal → Min Baru, Max Awal → Max Baru)</option>
+              <option value="add_points">Tambah Poin Tetap (+ Poin, Maksimal 100)</option>
+            </select>
+          </div>
+
+          <!-- Dynamic Params: Floor KKM -->
+          <div id="paramFloor" class="hidden space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label class="block text-xs font-semibold">Target Nilai Minimal (KKM):</label>
+            <input type="number" id="kkmTarget" value="80" step="0.5" min="0" max="100" oninput="processRaporData()" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold mono" />
+            <p class="text-[11px] text-slate-500">Semua nilai di bawah angka ini otomatis menjadi nilai target.</p>
+          </div>
+
+          <!-- Dynamic Params: Scale Range -->
+          <div id="paramScale" class="hidden space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500">Min Awal</label>
+                <input type="number" id="oldMin" value="60" step="0.5" oninput="processRaporData()" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500">Max Awal</label>
+                <input type="number" id="oldMax" value="95" step="0.5" oninput="processRaporData()" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-indigo-500">Min Baru</label>
+                <input type="number" id="newMin" value="80" step="0.5" oninput="processRaporData()" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-indigo-400/50 px-2.5 py-1.5 text-xs font-bold mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-indigo-500">Max Baru</label>
+                <input type="number" id="newMax" value="96" step="0.5" oninput="processRaporData()" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-indigo-400/50 px-2.5 py-1.5 text-xs font-bold mono" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Params: Add Points -->
+          <div id="paramAdd" class="hidden space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <label class="block text-xs font-semibold">Tambah Poin (+):</label>
+            <input type="number" id="addPointsVal" value="5" step="0.5" oninput="processRaporData()" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold mono" />
+          </div>
+
+          <div class="space-y-2 pt-1 text-xs">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="raporHasHeader" onchange="processRaporData()" class="rounded text-indigo-600 focus:ring-indigo-500 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700" />
+              <span class="text-slate-600 dark:text-slate-300 font-medium">Baris pertama adalah Header</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="raporRound" onchange="processRaporData()" class="rounded text-indigo-600 focus:ring-indigo-500 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700" />
+              <span class="text-slate-600 dark:text-slate-300 font-medium">Bulatkan hasil konversi ke bilangan bulat</span>
+            </label>
+          </div>
+        </div>
+
+        <button onclick="processRaporData()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs shadow-lg shadow-indigo-500/25 transition">
+          🔄 Proses & Warnai Nilai
+        </button>
+      </div>
+    </section>
+
+    <!-- Rapor Result Table -->
+    <section id="raporResultSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden animate-in">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/70">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold">Filter Warna:</span>
+          <select id="raporColorFilter" onchange="processRaporData()" class="rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold">
+            <option value="all">Semua Warna</option>
+            <option value="red">🔴 Di bawah 80 (Merah Menyala)</option>
+            <option value="yellow">🟡 80 s.d. &lt; 84,5 (Kuning)</option>
+            <option value="sky">🔵 84,5 s.d. &lt; 90,5 (Biru Muda)</option>
+            <option value="green">🟢 Di atas 90,5 (Hijau)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copyRaporToExcel('original')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white transition">
+            📋 Copy Nilai Asli
+          </button>
+          <button onclick="copyRaporToExcel('converted')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/20 transition">
+            📋 Copy Hasil Konversi ke Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr id="raporThead" class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"></tr>
+          </thead>
+          <tbody id="raporTbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let currentMainPage = 'compare';
+    let comparisonRecords = [];
+    let cleanMatrix = [];
+    let maxCols = 0;
+    let parsedHeader1 = [];
+    let parsedHeader2 = [];
+
+    let raporProcessedRows = [];
+    let raporHeaders = [];
+
+    // Switch Main Page (Compare vs Nilai Rapor Cadangan)
+    function switchMainPage(page) {
+      currentMainPage = page;
+      const isCompare = page === 'compare';
+
+      document.getElementById('pageCompare').classList.toggle('hidden', !isCompare);
+      document.getElementById('pageRapor').classList.toggle('hidden', isCompare);
+
+      const navCompare = document.getElementById('navCompareBtn');
+      const navRapor = document.getElementById('navRaporBtn');
+
+      if (isCompare) {
+        navCompare.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        navRapor.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5';
+      } else {
+        navRapor.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        navCompare.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function loadCurrentPageSample() {
+      if (currentMainPage === 'compare') {
+        loadSampleData();
+      } else {
+        loadRaporSample();
+      }
+    }
+
+    function resetCurrentPage() {
+      if (currentMainPage === 'compare') {
+        clearAll();
+      } else {
+        document.getElementById('raporInput').value = '';
+        document.getElementById('raporResultSection').classList.add('hidden');
+        document.getElementById('raporCount').textContent = '0 baris data';
+        document.getElementById('cntRed').textContent = '0';
+        document.getElementById('cntYellow').textContent = '0';
+        document.getElementById('cntSky').textContent = '0';
+        document.getElementById('cntGreen').textContent = '0';
+      }
+    }
+
+    // Theme Handling
+    function toggleTheme() {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeBtn');
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        btn.textContent = '🌙';
+      } else {
+        html.classList.add('dark');
+        btn.textContent = '☀️';
+      }
+    }
+
+    // Toast Feedback
+    let toastTimer;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    // Universal Copy with Fallback
+    async function copyTextSafe(text, successMessage) {
+      if (!text || !text.trim()) {
+        showToast('Tidak ada data untuk disalin.', '⚠️');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMessage, '✅');
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMessage, '✅');
+      }
+    }
+
+    // Paste from Clipboard Button
+    async function pasteFromClipboard(targetId, callback) {
+      const el = document.getElementById(targetId);
+      el.focus();
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          el.value = text;
+          if (callback) callback();
+          showToast('Data berhasil ditempel!', '📋');
+        } else {
+          showToast('Clipboard kosong. Tekan Ctrl+V langsung di kotak.', '⚠️');
+        }
+      } catch (e) {
+        showToast('Browser membatasi akses tombol Paste. Tekan Ctrl+V langsung di dalam kotak.', 'ℹ️');
+      }
+    }
+
+    // Excel / CSV File Upload
+    function handleFileUpload(event, targetId, callback) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+          const tsv = rows
+            .filter(r => r.some(cell => String(cell).trim() !== ''))
+            .map(r => r.join('\t'))
+            .join('\n');
+          document.getElementById(targetId).value = tsv;
+          if (callback) callback();
+          showToast(`File "${file.name}" berhasil dimuat!`, '📂');
+        } catch (err) {
+          showToast('Gagal membaca file. Coba Copy-Paste langsung dari Excel.', '❌');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    // Smart Parser (Menjaga nama berspasi tetap 1 kolom utuh & memisahkan angka di akhir)
+    function parseRawText(raw) {
+      const lines = raw
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+      return lines.map(line => {
+        if (line.includes('\t')) {
+          return line.split('\t').map(c => c.trim().replace(/\s+/g, ' '));
+        }
+        if (line.includes(';')) {
+          return line.split(';').map(c => c.trim().replace(/\s+/g, ' '));
+        }
+        if (line.includes(',')) {
+          // Cek apakah koma digunakan sebagai desimal (misal "84,5") vs pemisah kolom
+          const nonDecimalCommas = line.replace(/(\d),(\d)/g, '$1__DEC__$2');
+          if (nonDecimalCommas.includes(',')) {
+            const commaParts = nonDecimalCommas.split(',').map(c => c.replace(/__DEC__/g, ',').trim()).filter(Boolean);
+            if (commaParts.length >= 2) {
+              const firstMatch = commaParts[0].match(/^(\d+)\.?\s+(.+?)\s+([+-]?\d+(?:[.,]\d+)?)$/);
+              if (firstMatch) {
+                return [firstMatch[1], firstMatch[2].replace(/\s+/g, ' '), firstMatch[3], ...commaParts.slice(1)];
+              }
+              const nameAndScoreMatch = commaParts[0].match(/^(.+?)\s+([+-]?\d+(?:[.,]\d+)?)$/);
+              if (nameAndScoreMatch && isNaN(Number(nameAndScoreMatch[1]))) {
+                return [nameAndScoreMatch[1].replace(/\s+/g, ' '), nameAndScoreMatch[2], ...commaParts.slice(1)];
+              }
+              return commaParts;
+            }
+          }
+        }
+
+        const tokens = line.split(/\s+/);
+        if (tokens.length === 1) return [tokens[0]];
+
+        const result = [];
+        let idx = 0;
+
+        if (/^\d+\.?$/.test(tokens[0]) && tokens.length > 1 && /[a-zA-Z]/.test(tokens[1])) {
+          result.push(tokens[0].replace(/\.$/, ''));
+          idx = 1;
+        }
+
+        let nameParts = [];
+        while (idx < tokens.length) {
+          const tok = tokens[idx];
+          const isNumericToken = /^[+-]?\d+([.,]\d+)?$/.test(tok);
+          const remainingAllNumeric = tokens.slice(idx).every(t => /^[+-]?\d+([.,]\d+)?$/.test(t));
+          if (nameParts.length > 0 && isNumericToken && remainingAllNumeric) {
+            break;
+          }
+          nameParts.push(tok);
+          idx++;
+        }
+
+        if (nameParts.length > 0) {
+          result.push(nameParts.join(' '));
+        }
+
+        while (idx < tokens.length) {
+          result.push(tokens[idx]);
+          idx++;
+        }
+
+        return result;
+      });
+    }
+
+    /* ===================================================================== */
+    /* LOGIC PAGE 1: CEK KESAMAAN DATA                                       */
+    /* ===================================================================== */
+    function updateLineCounts() {
+      const r1 = parseRawText(document.getElementById('input1').value);
+      const r2 = parseRawText(document.getElementById('input2').value);
+      document.getElementById('count1').textContent = `${r1.length} baris`;
+      document.getElementById('count2').textContent = `${r2.length} baris`;
+    }
+
+    function loadSampleData() {
+      document.getElementById('input1').value = [
+        '1\tSari Indah Permata\t80\t85',
+        '2\tAndi Saputra\t86\t80',
+        '3\tMuhammad Budi Santoso\t90\t88',
+        '4\tCitra Dewi\t75\t80',
+        '5\tRina Marlina\t88\t92'
+      ].join('\n');
+
+      document.getElementById('input2').value = [
+        '1\tANDI SAPUTRA\t86\t80',
+        '2\tsari indah permata\t80\t85',
+        '3\tMuhammad Budi Santoso\t90\t87',
+        '4\tCITRA DEWI\t75\t80',
+        '5\tRina Marlina 1\t88\t92'
+      ].join('\n');
+
+      document.getElementById('hasHeader').checked = false;
+      updateLineCounts();
+      runCompare();
+      showToast('Contoh data dimuat & langsung dibandingkan!', '✨');
+    }
+
+    function clearAll() {
+      document.getElementById('input1').value = '';
+      document.getElementById('input2').value = '';
+      document.getElementById('resultsSection').classList.add('hidden');
+      updateLineCounts();
+    }
+
+    function swapInputs() {
+      const i1 = document.getElementById('input1');
+      const i2 = document.getElementById('input2');
+      const temp = i1.value;
+      i1.value = i2.value;
+      i2.value = temp;
+      updateLineCounts();
+      if (i1.value.trim() || i2.value.trim()) runCompare();
+      showToast('Posisi Data 1 & Data 2 ditukar.', '⇄');
+    }
+
+    function detectKeyIndex(rows, mode) {
+      if (mode !== 'auto') return parseInt(mode, 10);
+      if (!rows.length) return 0;
+      const sample = rows[0];
+      if (sample.length > 1 && /^\d+\.?$/.test(sample[0]) && isNaN(Number(sample[1]))) {
+        return 1;
+      }
+      return 0;
+    }
+
+    function normalizeVal(val) {
+      let s = String(val ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      if (/^[+-]?\d+([.,]\d+)?$/.test(s)) {
+        const num = Number(s.replace(',', '.'));
+        if (!isNaN(num)) return String(num);
+      }
+      return s;
+    }
+
+    function runCompare() {
+      const raw1 = document.getElementById('input1').value;
+      const raw2 = document.getElementById('input2').value;
+      if (!raw1.trim() || !raw2.trim()) {
+        showToast('Isi Data 1 dan Data 2 terlebih dahulu!', '⚠️');
+        return;
+      }
+
+      let rows1 = parseRawText(raw1);
+      let rows2 = parseRawText(raw2);
+      const hasHeader = document.getElementById('hasHeader').checked;
+      const keyMode = document.getElementById('keyMode').value;
+
+      parsedHeader1 = [];
+      parsedHeader2 = [];
+      if (hasHeader) {
+        if (rows1.length) parsedHeader1 = rows1.shift();
+        if (rows2.length) parsedHeader2 = rows2.shift();
+      }
+
+      const keyIdx1 = detectKeyIndex(rows1, keyMode);
+      const keyIdx2 = detectKeyIndex(rows2, keyMode);
+
+      const startCol1 = keyIdx1 === 1 ? 1 : 0;
+      const startCol2 = keyIdx2 === 1 ? 1 : 0;
+
+      const wrapRows = (rows, keyIdx, startCol) => {
+        const seenCounts = {};
+        return rows.map((r, idx) => {
+          const rawKey = r[keyIdx] ?? `(Baris ${idx + 1})`;
+          const normBase = normalizeVal(rawKey);
+          seenCounts[normBase] = (seenCounts[normBase] || 0) + 1;
+          const uniqueKey = seenCounts[normBase] > 1 ? `${normBase}__dup${seenCounts[normBase]}` : normBase;
+          const payload = r.slice(startCol);
+          return {
+            rowNum: idx + 1,
+            displayKey: rawKey,
+            uniqueKey,
+            payload,
+            fullRow: r
+          };
+        });
+      };
+
+      const list1 = wrapRows(rows1, keyIdx1, startCol1);
+      const list2 = wrapRows(rows2, keyIdx2, startCol2);
+
+      const map1 = new Map(list1.map(item => [item.uniqueKey, item]));
+      const map2 = new Map(list2.map(item => [item.uniqueKey, item]));
+
+      maxCols = 0;
+      [...list1, ...list2].forEach(item => {
+        if (item.payload.length > maxCols) maxCols = item.payload.length;
+      });
+
+      comparisonRecords = [];
+      const visited = new Set();
+
+      list1.forEach(item1 => {
+        visited.add(item1.uniqueKey);
+        const item2 = map2.get(item1.uniqueKey);
+        if (!item2) {
+          comparisonRecords.push({
+            status: 'missing_in_2',
+            key: item1.displayKey,
+            pos1: item1.rowNum,
+            pos2: null,
+            payload1: item1.payload,
+            payload2: [],
+            cellDiffs: []
+          });
+        } else {
+          const cellDiffs = [];
+          let hasValueDiff = false;
+          for (let c = 0; c < maxCols; c++) {
+            const v1 = item1.payload[c] ?? '';
+            const v2 = item2.payload[c] ?? '';
+            const same = normalizeVal(v1) === normalizeVal(v2);
+            if (!same) hasValueDiff = true;
+            cellDiffs.push({ v1, v2, same });
+          }
+
+          const isSwapped = item1.rowNum !== item2.rowNum;
+          let status = 'exact';
+          if (hasValueDiff && isSwapped) status = 'diff_and_swapped';
+          else if (hasValueDiff) status = 'diff';
+          else if (isSwapped) status = 'swapped';
+
+          comparisonRecords.push({
+            status,
+            key: item1.displayKey,
+            pos1: item1.rowNum,
+            pos2: item2.rowNum,
+            payload1: item1.payload,
+            payload2: item2.payload,
+            cellDiffs
+          });
+        }
+      });
+
+      list2.forEach(item2 => {
+        if (!visited.has(item2.uniqueKey)) {
+          comparisonRecords.push({
+            status: 'missing_in_1',
+            key: item2.displayKey,
+            pos1: null,
+            pos2: item2.rowNum,
+            payload1: [],
+            payload2: item2.payload,
+            cellDiffs: []
+          });
+        }
+      });
+
+      updateStats();
+      renderAuditTable();
+      renderCleanOutput();
+
+      const resSec = document.getElementById('resultsSection');
+      resSec.classList.remove('hidden');
+      resSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateStats() {
+      const total = comparisonRecords.length;
+      const exact = comparisonRecords.filter(r => r.status === 'exact').length;
+      const swapped = comparisonRecords.filter(r => r.status === 'swapped' || r.status === 'diff_and_swapped').length;
+      const diff = comparisonRecords.filter(r => r.status === 'diff' || r.status === 'diff_and_swapped').length;
+      const missing = comparisonRecords.filter(r => r.status === 'missing_in_1' || r.status === 'missing_in_2').length;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statExact').textContent = exact;
+      document.getElementById('statSwapped').textContent = swapped;
+      document.getElementById('statDiff').textContent = diff;
+      document.getElementById('statMissing').textContent = missing;
+    }
+
+    function getStatusBadge(rec) {
+      switch (rec.status) {
+        case 'exact':
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">✅ Sama Persis</span>`;
+        case 'swapped':
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">🔀 Urutan Tertukar (#${rec.pos1} → #${rec.pos2})</span>`;
+        case 'diff':
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">⚠️ Nilai / Angka Beda</span>`;
+        case 'diff_and_swapped':
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">⚠️ Beda & Tertukar (#${rec.pos1} → #${rec.pos2})</span>`;
+        case 'missing_in_2':
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-600 dark:text-slate-300">❓ Hanya di Data 1</span>`;
+        case 'missing_in_1':
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-500/15 text-purple-600 dark:text-purple-300">❓ Hanya di Data 2</span>`;
+      }
+    }
+
+    function renderAuditTable() {
+      const filter = document.getElementById('statusFilter').value;
+      const thead = document.getElementById('auditThead');
+      const tbody = document.getElementById('auditTbody');
+
+      let headHtml = `
+        <th class="py-3 px-3 font-bold">Urutan (D1 → D2)</th>
+        <th class="py-3 px-3 font-bold">Status</th>
+      `;
+      for (let c = 0; c < maxCols; c++) {
+        const label = parsedHeader1[c + (parsedHeader1.length > maxCols ? 1 : 0)] || (c === 0 ? 'Nama / Kunci' : `Nilai ${c}`);
+        headHtml += `<th class="py-3 px-3 font-bold">${escapeHtml(label)}</th>`;
+      }
+      thead.innerHTML = headHtml;
+
+      const filtered = comparisonRecords.filter(r => {
+        if (filter === 'all') return true;
+        if (filter === 'issues') return r.status !== 'exact';
+        if (filter === 'swapped') return r.status === 'swapped' || r.status === 'diff_and_swapped';
+        if (filter === 'diff') return r.status === 'diff' || r.status === 'diff_and_swapped';
+        if (filter === 'exact') return r.status === 'exact';
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="${maxCols + 2}" class="py-8 text-center text-slate-400">Tidak ada baris yang cocok dengan filter ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(rec => {
+        const posLabel = rec.pos1 && rec.pos2
+          ? (rec.pos1 === rec.pos2 ? `#${rec.pos1}` : `<span class="text-amber-600 dark:text-amber-400 font-bold">#${rec.pos1} → #${rec.pos2}</span>`)
+          : (rec.pos1 ? `#${rec.pos1} → -` : `- → #${rec.pos2}`);
+
+        let rowBg = '';
+        if (rec.status === 'swapped') rowBg = 'bg-amber-500/[0.04]';
+        if (rec.status === 'diff' || rec.status === 'diff_and_swapped') rowBg = 'bg-rose-500/[0.05]';
+
+        let cellsHtml = '';
+        for (let c = 0; c < maxCols; c++) {
+          if (rec.status === 'missing_in_2') {
+            cellsHtml += `<td class="py-2.5 px-3 mono">${escapeHtml(rec.payload1[c] ?? '-')}</td>`;
+          } else if (rec.status === 'missing_in_1') {
+            cellsHtml += `<td class="py-2.5 px-3 mono">${escapeHtml(rec.payload2[c] ?? '-')}</td>`;
+          } else {
+            const d = rec.cellDiffs[c];
+            if (d.same) {
+              cellsHtml += `<td class="py-2.5 px-3 mono ${c === 0 ? 'font-bold' : ''}">${escapeHtml(d.v1)}</td>`;
+            } else {
+              cellsHtml += `
+                <td class="py-2.5 px-3 mono">
+                  <div class="inline-flex flex-wrap items-center gap-1.5 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30">
+                    <span class="line-through text-slate-400 text-[11px]">${escapeHtml(d.v1 || '∅')}</span>
+                    <span class="text-rose-500 font-bold">→</span>
+                    <span class="font-bold text-rose-600 dark:text-rose-300">${escapeHtml(d.v2 || '∅')}</span>
+                  </div>
+                </td>`;
+            }
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition ${rowBg}">
+            <td class="py-2.5 px-3 mono whitespace-nowrap">${posLabel}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${getStatusBadge(rec)}</td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCleanOutput() {
+      const mode = document.getElementById('outputMode').value;
+      const includeNum = document.getElementById('includeRowNum').checked;
+      const modeSelect = document.getElementById('outputMode');
+      document.getElementById('cleanModeLabel').textContent = modeSelect.options[modeSelect.selectedIndex].text;
+
+      const raw1 = parseRawText(document.getElementById('input1').value);
+      const raw2 = parseRawText(document.getElementById('input2').value);
+      const hasHeader = document.getElementById('hasHeader').checked;
+      const keyMode = document.getElementById('keyMode').value;
+
+      if (hasHeader) {
+        if (raw1.length) raw1.shift();
+        if (raw2.length) raw2.shift();
+      }
+
+      const keyIdx1 = detectKeyIndex(raw1, keyMode);
+      const keyIdx2 = detectKeyIndex(raw2, keyMode);
+      const startCol1 = keyIdx1 === 1 ? 1 : 0;
+      const startCol2 = keyIdx2 === 1 ? 1 : 0;
+
+      const buildList = (rows, kIdx, sCol) => {
+        const seen = {};
+        return rows.map((r) => {
+          const base = normalizeVal(r[kIdx] ?? '');
+          seen[base] = (seen[base] || 0) + 1;
+          const uKey = seen[base] > 1 ? `${base}__dup${seen[base]}` : base;
+          return { uKey, payload: r.slice(sCol) };
+        });
+      };
+
+      const l1 = buildList(raw1, keyIdx1, startCol1);
+      const l2 = buildList(raw2, keyIdx2, startCol2);
+      const m1 = new Map(l1.map(x => [x.uKey, x.payload]));
+      const m2 = new Map(l2.map(x => [x.uKey, x.payload]));
+
+      let resultRows = [];
+
+      if (mode === 'sync_d1_val_d2') {
+        resultRows = l1.map(item => {
+          const match = m2.get(item.uKey);
+          if (!match) return item.payload;
+          return [item.payload[0], ...match.slice(1)];
+        });
+      } else if (mode === 'sync_d2_val_d1') {
+        resultRows = l2.map(item => {
+          const match = m1.get(item.uKey);
+          if (!match) return item.payload;
+          return [item.payload[0], ...match.slice(1)];
+        });
+      } else if (mode === 'exact_d1') {
+        resultRows = l1.map(item => item.payload);
+      } else if (mode === 'exact_d2') {
+        resultRows = l2.map(item => item.payload);
+      }
+
+      cleanMatrix = resultRows.map((row, idx) => {
+        const padded = [...row];
+        while (padded.length < maxCols) padded.push('');
+        return includeNum ? [String(idx + 1), ...padded] : padded;
+      });
+
+      const thead = document.getElementById('cleanThead');
+      const tbody = document.getElementById('cleanTbody');
+
+      let headers = [];
+      if (includeNum) headers.push('No');
+      for (let c = 0; c < maxCols; c++) {
+        headers.push(c === 0 ? 'Nama / Kunci' : `Nilai ${c}`);
+      }
+
+      thead.innerHTML = headers.map(h => `<th class="py-2.5 px-3 font-bold">${escapeHtml(h)}</th>`).join('');
+      tbody.innerHTML = cleanMatrix.map(row => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          ${row.map((cell, idx) => `<td class="py-2 px-3 mono ${idx === (includeNum ? 1 : 0) ? 'font-bold' : ''}">${escapeHtml(cell)}</td>`).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      const isAudit = tab === 'audit';
+      document.getElementById('auditView').classList.toggle('hidden', !isAudit);
+      document.getElementById('auditActions').classList.toggle('hidden', !isAudit);
+      document.getElementById('auditActions').classList.toggle('flex', isAudit);
+
+      document.getElementById('cleanView').classList.toggle('hidden', isAudit);
+      document.getElementById('cleanActions').classList.toggle('hidden', isAudit);
+      document.getElementById('cleanActions').classList.toggle('flex', !isAudit);
+
+      const auditBtn = document.getElementById('tabAuditBtn');
+      const cleanBtn = document.getElementById('tabCleanBtn');
+
+      if (isAudit) {
+        auditBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
+        cleanBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+      } else {
+        cleanBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
+        auditBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+      }
+    }
+
+    function copyAuditToExcel(onlyIssues) {
+      const target = onlyIssues
+        ? comparisonRecords.filter(r => r.status !== 'exact')
+        : comparisonRecords;
+
+      if (!target.length) {
+        showToast('Semua data sudah sama persis!', '✅');
+        return;
+      }
+
+      const statusTextMap = {
+        exact: 'Sama Persis',
+        swapped: 'Urutan Tertukar',
+        diff: 'Nilai / Angka Beda',
+        diff_and_swapped: 'Beda & Tertukar',
+        missing_in_2: 'Hanya di Data 1',
+        missing_in_1: 'Hanya di Data 2'
+      };
+
+      const lines = [];
+      const header = ['Urutan D1', 'Urutan D2', 'Status'];
+      for (let c = 0; c < maxCols; c++) {
+        header.push(c === 0 ? 'Nama / Kunci' : `Kolom ${c + 1}`);
+      }
+      lines.push(header.join('\t'));
+
+      target.forEach(rec => {
+        const row = [
+          rec.pos1 ?? '-',
+          rec.pos2 ?? '-',
+          statusTextMap[rec.status] || rec.status
+        ];
+        for (let c = 0; c < maxCols; c++) {
+          if (rec.status === 'missing_in_2') row.push(rec.payload1[c] ?? '');
+          else if (rec.status === 'missing_in_1') row.push(rec.payload2[c] ?? '');
+          else {
+            const d = rec.cellDiffs[c];
+            row.push(d.same ? d.v1 : `${d.v1} -> ${d.v2}`);
+          }
+        }
+        lines.push(row.join('\t'));
+      });
+
+      copyTextSafe(
+        lines.join('\n'),
+        onlyIssues ? `${target.length} baris bermasalah disalin ke clipboard!` : 'Laporan perbandingan disalin! Siap Ctrl+V di Excel.'
+      );
+    }
+
+    function copyCleanOutput() {
+      if (!cleanMatrix.length) {
+        showToast('Belum ada hasil untuk disalin.', '⚠️');
+        return;
+      }
+      const tsv = cleanMatrix.map(r => r.join('\t')).join('\n');
+      copyTextSafe(tsv, 'Tabel bersih berhasil disalin! Langsung tekan Ctrl+V di Excel.');
+    }
+
+    /* ===================================================================== */
+    /* LOGIC PAGE 2: NILAI RAPOR CADANGAN (WARNA & KONVERSI)                 */
+    /* ===================================================================== */
+    function toggleConvInputs() {
+      const method = document.getElementById('convMethod').value;
+      document.getElementById('paramFloor').classList.toggle('hidden', method !== 'floor_kkm');
+      document.getElementById('paramScale').classList.toggle('hidden', method !== 'scale_range');
+      document.getElementById('paramAdd').classList.toggle('hidden', method !== 'add_points');
+    }
+
+    function loadRaporSample() {
+      document.getElementById('raporInput').value = [
+        '1\tSari Indah Permata\t74\t78,5',
+        '2\tAndi Saputra\t80\t83,5',
+        '3\tMuhammad Budi Santoso\t85\t89,5',
+        '4\tCitra Dewi\t91\t94,5',
+        '5\tRina Marlina\t79,5\t84,5',
+        '6\tDeni Kurniawan\t90,5\t88'
+      ].join('\n');
+      document.getElementById('raporHasHeader').checked = false;
+      processRaporData();
+      showToast('Contoh Nilai Rapor Cadangan dimuat!', '📊');
+    }
+
+    // Klasifikasi warna sesuai rentang:
+    // < 80            : Merah Menyala
+    // 80 .. < 84.5    : Kuning
+    // 84.5 .. < 90.5  : Biru Muda
+    // >= 90.5         : Hijau
+    function classifyScore(num) {
+      if (num < 80) {
+        return {
+          tier: 'red',
+          label: '< 80',
+          badgeClass: 'bg-red-600 text-white shadow-sm shadow-red-500/40 font-extrabold'
+        };
+      } else if (num < 84.5) {
+        return {
+          tier: 'yellow',
+          label: '80 - 84,4',
+          badgeClass: 'bg-yellow-400 text-slate-950 shadow-sm shadow-yellow-400/40 font-extrabold'
+        };
+      } else if (num < 90.5) {
+        return {
+          tier: 'sky',
+          label: '84,5 - 90,4',
+          badgeClass: 'bg-sky-400 text-slate-950 shadow-sm shadow-sky-400/40 font-extrabold'
+        };
+      } else {
+        return {
+          tier: 'green',
+          label: '>= 90,5',
+          badgeClass: 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/40 font-extrabold'
+        };
+      }
+    }
+
+    function parseNumericCell(str) {
+      const cleaned = String(str ?? '').trim();
+      if (!/^[+-]?\d+([.,]\d+)?$/.test(cleaned)) return null;
+      const val = Number(cleaned.replace(',', '.'));
+      return isNaN(val) ? null : val;
+    }
+
+    function formatScoreDisplay(num, useComma) {
+      const fixed = Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '');
+      return useComma ? fixed.replace('.', ',') : fixed;
+    }
+
+    function convertSingleScore(val) {
+      const method = document.getElementById('convMethod').value;
+      const doRound = document.getElementById('raporRound').checked;
+      let res = val;
+
+      if (method === 'floor_kkm') {
+        const target = Number(document.getElementById('kkmTarget').value) || 80;
+        if (res < target) res = target;
+      } else if (method === 'scale_range') {
+        const oldMin = Number(document.getElementById('oldMin').value);
+        const oldMax = Number(document.getElementById('oldMax').value);
+        const newMin = Number(document.getElementById('newMin').value);
+        const newMax = Number(document.getElementById('newMax').value);
+        if (!isNaN(oldMin) && !isNaN(oldMax) && oldMax > oldMin) {
+          res = newMin + ((val - oldMin) * (newMax - newMin)) / (oldMax - oldMin);
+        }
+      } else if (method === 'add_points') {
+        const pts = Number(document.getElementById('addPointsVal').value) || 0;
+        res = Math.min(100, res + pts);
+      }
+
+      if (doRound) {
+        res = Math.round(res);
+      }
+      return res;
+    }
+
+    function processRaporData() {
+      const raw = document.getElementById('raporInput').value;
+      const sec = document.getElementById('raporResultSection');
+      if (!raw.trim()) {
+        sec.classList.add('hidden');
+        document.getElementById('raporCount').textContent = '0 baris data';
+        return;
+      }
+
+      let rows = parseRawText(raw);
+      const hasHeader = document.getElementById('raporHasHeader').checked;
+      raporHeaders = [];
+      if (hasHeader && rows.length) {
+        raporHeaders = rows.shift();
+      }
+
+      document.getElementById('raporCount').textContent = `${rows.length} baris data`;
+
+      let countRed = 0;
+      let countYellow = 0;
+      let countSky = 0;
+      let countGreen = 0;
+
+      // Deteksi apakah kolom 0 adalah nomor urut agar tidak ikut dikonversi sebagai nilai
+      const hasLeadingNo = rows.length > 0 && rows[0].length > 1 && /^\d+\.?$/.test(rows[0][0]) && isNaN(Number(rows[0][1]));
+      const method = document.getElementById('convMethod').value;
+      const doRound = document.getElementById('raporRound').checked;
+      const isConverting = method !== 'none' || doRound;
+
+      let colCount = 0;
+      rows.forEach(r => { if (r.length > colCount) colCount = r.length; });
+
+      raporProcessedRows = rows.map((r, rIdx) => {
+        const tiersInRow = new Set();
+        const cells = [];
+
+        for (let c = 0; c < colCount; c++) {
+          const rawCell = r[c] ?? '';
+          const isNoCol = hasLeadingNo && c === 0;
+          const numVal = isNoCol ? null : parseNumericCell(rawCell);
+
+          if (numVal === null) {
+            cells.push({
+              isScore: false,
+              origText: rawCell,
+              convText: rawCell
+            });
+          } else {
+            const usesComma = rawCell.includes(',');
+            const origClass = classifyScore(numVal);
+
+            // Hitung statistik warna berdasarkan nilai sebelum konversi (atau aktif)
+            if (origClass.tier === 'red') countRed++;
+            else if (origClass.tier === 'yellow') countYellow++;
+            else if (origClass.tier === 'sky') countSky++;
+            else if (origClass.tier === 'green') countGreen++;
+
+            const convVal = convertSingleScore(numVal);
+            const convClass = classifyScore(convVal);
+
+            tiersInRow.add(origClass.tier);
+            tiersInRow.add(convClass.tier);
+
+            cells.push({
+              isScore: true,
+              origNum: numVal,
+              origText: rawCell,
+              origClass,
+              convNum: convVal,
+              convText: formatScoreDisplay(convVal, usesComma),
+              convClass,
+              changed: isConverting && Math.abs(convVal - numVal) > 0.0001
+            });
+          }
+        }
+
+        return { cells, tiersInRow };
+      });
+
+      document.getElementById('cntRed').textContent = countRed;
+      document.getElementById('cntYellow').textContent = countYellow;
+      document.getElementById('cntSky').textContent = countSky;
+      document.getElementById('cntGreen').textContent = countGreen;
+
+      // Render Table Header
+      const thead = document.getElementById('raporThead');
+      let headHtml = '';
+      for (let c = 0; c < colCount; c++) {
+        let title = raporHeaders[c];
+        if (!title) {
+          if (hasLeadingNo && c === 0) title = 'No';
+          else if ((hasLeadingNo && c === 1) || (!hasLeadingNo && c === 0)) title = 'Nama Siswa';
+          else title = `Nilai ${hasLeadingNo ? c - 1 : c}`;
+        }
+        headHtml += `<th class="py-3 px-3 font-bold">${escapeHtml(title)}</th>`;
+      }
+      thead.innerHTML = headHtml;
+
+      // Filter & Render Body
+      const colorFilter = document.getElementById('raporColorFilter').value;
+      const tbody = document.getElementById('raporTbody');
+
+      const filteredRows = raporProcessedRows.filter(rowObj => {
+        if (colorFilter === 'all') return true;
+        return rowObj.tiersInRow.has(colorFilter);
+      });
+
+      if (!filteredRows.length) {
+        tbody.innerHTML = `<tr><td colspan="${colCount}" class="py-8 text-center text-slate-400">Tidak ada data pada rentang warna ini.</td></tr>`;
+      } else {
+        tbody.innerHTML = filteredRows.map(rowObj => {
+          const tds = rowObj.cells.map((cell, cIdx) => {
+            if (!cell.isScore) {
+              const isName = (hasLeadingNo && cIdx === 1) || (!hasLeadingNo && cIdx === 0);
+              return `<td class="py-2.5 px-3 mono ${isName ? 'font-bold' : ''}">${escapeHtml(cell.origText)}</td>`;
+            }
+
+            if (!isConverting || !cell.changed) {
+              return `
+                <td class="py-2.5 px-3 mono">
+                  <span class="inline-block px-2.5 py-1 rounded-lg text-xs ${cell.origClass.badgeClass}">
+                    ${escapeHtml(cell.origText)}
+                  </span>
+                </td>
+              `;
+            } else {
+              return `
+                <td class="py-2.5 px-3 mono">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] opacity-85 ${cell.origClass.badgeClass}">
+                      ${escapeHtml(cell.origText)}
+                    </span>
+                    <span class="text-slate-400 font-bold">→</span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs ${cell.convClass.badgeClass}">
+                      ${escapeHtml(cell.convText)}
+                    </span>
+                  </div>
+                </td>
+              `;
+            }
+          }).join('');
+
+          return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">${tds}</tr>`;
+        }).join('');
+      }
+
+      sec.classList.remove('hidden');
+    }
+
+    function copyRaporToExcel(type) {
+      if (!raporProcessedRows.length) {
+        showToast('Belum ada data nilai untuk disalin.', '⚠️');
+        return;
+      }
+      const lines = raporProcessedRows.map(rowObj => {
+        return rowObj.cells.map(c => {
+          if (!c.isScore) return c.origText;
+          return type === 'converted' ? c.convText : c.origText;
+        }).join('\t');
+      });
+
+      copyTextSafe(
+        lines.join('\n'),
+        type === 'converted'
+          ? 'Hasil konversi nilai berhasil disalin! Langsung tekan Ctrl+V di Excel.'
+          : 'Nilai asli berhasil disalin ke clipboard!'
+      );
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
